@@ -363,6 +363,8 @@ thread-count independence.
 
 - [`docs/guide.md`](docs/guide.md) — how every subsystem works and connects
 - [`docs/deep-dive.md`](docs/deep-dive.md) — long-form internals, down to byte layouts
+- [`docs/memory-planning.md`](docs/memory-planning.md) — the memory planner against TFLM's and the
+  exact minimum, on the scanner's two models
 - [`tests/test_engine.c`](tests/test_engine.c) — the best end-to-end example
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) — build, test, and commit conventions
 - [ferrite-c11.github.io/FerriteWebsite](https://ferrite-c11.github.io/FerriteWebsite/) — the same

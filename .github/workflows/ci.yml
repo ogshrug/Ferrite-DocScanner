@@ -20,6 +20,8 @@
 #   coverage   — gcov build + gcovr, per-file report, minimum line coverage.
 #   golden     — Ferrite vs ONNX Runtime on the tools/golden_models zoo:
 #                identical seeds through both runtimes, tolerance-matched.
+#   memory-planning — tools/plan_compare.py: lifetimes, placements and bound checked
+#                on the scanner models. Byte counts only, so no timing jitter.
 #
 # Honest-numbers rule: the perf leg reports build mode and CPU in its logs;
 # never tune the threshold (default 20%) to hide a real regression.
@@ -220,9 +222,16 @@ jobs:
       - name: Fetch and prepare the models
         run: |
           mkdir -p models
-          base=https://raw.githubusercontent.com/ogshrug/FlatDocScanner/main/app/src/main/assets
+          # FlatDocScanner v1.2.0, by commit: main no longer keeps the original models there.
+          base=https://raw.githubusercontent.com/ogshrug/FlatDocScanner/592c2090ea44a272485732db22491e19ca68978e/app/src/main/assets
           for m in docaligner_lcnet100 uvdoc; do
             curl -sSfL -o models/$m.onnx "$base/$m.onnx"
+          done
+          sha256sum -c <<'EOF'
+          28527def77a51c74218cece03ab6562cc97645ebfecbea4a763bba423269058c  models/docaligner_lcnet100.onnx
+          522141b463f18fcf63a8b0a7cdb1c4c268b8ee99722a922b167a3007827438eb  models/uvdoc.onnx
+          EOF
+          for m in docaligner_lcnet100 uvdoc; do
             .venv/bin/python tools/prepare_model.py models/$m.onnx models/$m.prep.onnx
           done
       - name: Build run_vision
@@ -233,6 +242,19 @@ jobs:
         run: .venv/bin/python tools/vision_compare.py --run-vision build-rel/run_vision --runs 3 --threads 1 models/*.prep.onnx
       - name: Compare, four threads
         run: .venv/bin/python tools/vision_compare.py --run-vision build-rel/run_vision --runs 3 --threads 4 models/*.prep.onnx
+
+  memory-planning:
+    # Fails if a check fails, not if a planner's total changes: a better planner passes.
+    # Inputs are pinned by commit and SHA-256. See docs/memory-planning.md.
+    name: memory-planning audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ninja
+        run: sudo apt-get update && sudo apt-get install -y ninja-build
+      - name: Compare planners and check the placements
+        run: python3 tools/plan_compare.py --control
 
   coverage:
     name: coverage gate (gcov)

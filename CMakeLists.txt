@@ -504,3 +504,14 @@ target_link_libraries(run_vision PRIVATE
     ferrite_planner ferrite_runtime ferrite_importer ferrite_tools)
 target_compile_options(run_vision PRIVATE -O2)
 ferrite_exe(run_vision)
+
+# Planned vs touched activation memory; drives tools/plan_compare.py. Heap calls during a
+# run are counted by wrapping the allocator at link time (GNU ld or lld).
+add_executable(plan_audit EXCLUDE_FROM_ALL tools/plan_audit.c)
+target_link_libraries(plan_audit PRIVATE
+    ferrite_core ferrite_graph ferrite_ops ferrite_simd
+    ferrite_planner ferrite_runtime ferrite_importer)
+target_compile_options(plan_audit PRIVATE -O2)
+target_link_options(plan_audit PRIVATE
+    -Wl,--wrap=malloc -Wl,--wrap=calloc -Wl,--wrap=realloc)
+ferrite_exe(plan_audit)
